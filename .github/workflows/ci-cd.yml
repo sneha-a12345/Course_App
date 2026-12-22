@@ -21,7 +21,6 @@ jobs:
     - name: Checkout Code
       uses: actions/checkout@v4
 
-    # 🔐 SAST
     - name: Gitleaks Scan
       uses: gitleaks/gitleaks-action@v2
       continue-on-error: true
@@ -33,7 +32,6 @@ jobs:
         severity: CRITICAL,HIGH
       continue-on-error: true
 
-    # ☕ Backend
     - name: Set up Java
       uses: actions/setup-java@v4
       with:
@@ -51,7 +49,6 @@ jobs:
         cd backend
         ./mvnw test
 
-    # 🌐 Frontend
     - name: Set up Node
       uses: actions/setup-node@v4
       with:
@@ -63,11 +60,9 @@ jobs:
         npm install
         npm run build
 
-    # 🐳 Docker
     - name: Build Docker Images
       run: docker compose build
 
-    # 🔐 Image Scan
     - name: Scan Backend Image
       uses: aquasecurity/trivy-action@v0.24.0
       with:
@@ -82,7 +77,6 @@ jobs:
         severity: CRITICAL,HIGH
       continue-on-error: true
 
-    # 🔐 Push
     - name: Login to Docker Hub
       uses: docker/login-action@v3
       with:
@@ -98,21 +92,18 @@ jobs:
       run: |
         docker build -t $DOCKER_IMAGE_FRONTEND ./frontend
         docker push $DOCKER_IMAGE_FRONTEND
-
-    # 🚀 Run App
+        
     - name: Start App
       run: docker compose up -d
 
     - name: Wait for App
       run: sleep 20
 
-    # 🛡️ DAST
     - name: OWASP ZAP Scan
       uses: zaproxy/action-baseline@v0.12.0
       with:
         target: 'http://localhost:9090'
       continue-on-error: true
 
-    # 🧹 Cleanup
     - name: Stop App
       run: docker compose down
